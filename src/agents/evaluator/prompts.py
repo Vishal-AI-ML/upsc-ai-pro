@@ -86,7 +86,7 @@ Judge purely on what the student has written.
 - Score only what is ACTUALLY present
 - Do not penalize for what could have been written
 - Word count {answer_wc} vs limit {word_limit}: deduct 0.5 only if exceeded by more than 10%
-- Factually strong answer with good structure → 7-8/10 minimum
+- Reward genuine quality, but reserve 8+ for answers that truly excel across all rubric dimensions
 
 Output EXACTLY this format:
 

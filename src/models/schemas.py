@@ -101,6 +101,7 @@ class NCERTListResponse(BaseModel):
 
 class LectureRequest(BaseModel):
     youtube_url: str = Field(..., description="YouTube video URL")
+    medium: str = Field("English", description="Notes output language: English / Hindi / Hinglish")
 
 
 class LectureResponse(BaseModel):
@@ -223,3 +224,36 @@ class ModelAnswerRequest(BaseModel):
     marks: int = Field(default=10)
     keywords: Optional[list[str]] = None
     word_limit: int = Field(default=150)
+
+
+# ─────────────────────────────────────────
+# PYQ BANK SCHEMAS (personal, grounded on user-uploaded papers)
+# ─────────────────────────────────────────
+
+class BankGenRequest(BaseModel):
+    topic: str = Field(default="", description="Topic to focus on; empty = mixed from the bank")
+    question_type: str = Field(default="mcq", description="'mcq' or 'mains'")
+    num_questions: int = Field(default=5, ge=1, le=20)
+    marks: int = Field(default=10)
+    difficulty: str = Field(default="medium")
+
+
+class BankUploadResponse(BaseModel):
+    success: bool
+    filename: str
+    hash: str
+    chunks: int
+    approx_questions: int
+
+
+class BankStatusResponse(BaseModel):
+    exists: bool
+
+
+class LectureQuestionRequest(BaseModel):
+    youtube_url: str = Field(..., min_length=5)
+    topic: str = Field(default="")
+    question_type: str = Field(default="mcq", description="'mcq' or 'mains'")
+    num_questions: int = Field(default=5, ge=1, le=20)
+    marks: int = Field(default=10)
+    difficulty: str = Field(default="medium")

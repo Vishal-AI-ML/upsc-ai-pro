@@ -23,7 +23,7 @@ async def process(request: LectureRequest):
         if not video_id:
             raise HTTPException(status_code=400, detail="Invalid YouTube URL")
         
-        result = process_lecture(request.youtube_url)
+        result = process_lecture(request.youtube_url, request.medium)
         return {
             "notes": result["notes"],
             "topic_info": result["topic_info"],

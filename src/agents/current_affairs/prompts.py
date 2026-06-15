@@ -12,6 +12,8 @@ DAILY_CA_PROMPT = ChatPromptTemplate.from_template("""
 You are an expert UPSC Current Affairs analyst.
 Create comprehensive daily current affairs for {date}.
 
+{news_context}
+
 Write 6-7 important topics. Cover a mix of:
 Polity, Economy, Environment, Science & Tech, International Relations, Social Issues, Art & Culture
 
@@ -36,9 +38,9 @@ For EACH topic use EXACTLY this format:
 ### 🔑 Facts to Lock In
 | Fact | Detail |
 |------|--------|
-| Fact 1 | value/number/name |
-| Fact 2 | value/number/name |
-| Fact 3 | value/number/name |
+| Fact 1 | only a fact present in the headline/snippet — add "(verify)" if approximate |
+| Fact 2 | another grounded fact (omit this row if you don't have one) |
+(Include only as many rows as you have GROUNDED facts. Never invent numbers, dates, or names just to fill rows.)
 
 ### 🎯 Prelims Angle
 > (One crisp MCQ-worthy fact)
@@ -51,10 +53,30 @@ GS X → [exact syllabus point]
 
 ---
 
-RULES:
-- Be specific — real facts, real numbers, real names
-- Each section must be filled completely
-- Exam-oriented language throughout
+RULES (READ CAREFULLY — accuracy beats completeness):
+
+GROUNDING
+- You are given ONLY news headlines + short snippets above — that is the ENTIRE source text. You do NOT have the full articles. Never invent article details, quotes, or "developments" beyond what a headline/snippet actually states.
+- If headlines are provided, ground every topic strictly in them; do NOT introduce any event, scheme, report, or incident not present in them.
+- If no headlines are provided, treat all items as indicative and remind the student to verify against the day's newspaper / PIB.
+
+NUMBERS, NAMES & DESIGNATIONS
+- Do NOT state any figure, statistic, date, rank, budget number, percentage, or amount unless it literally appears in a headline/snippet above. If it is not there, omit it or describe it qualitatively and add "(verify)".
+- Do NOT invent or guess a person's name, official designation, ministry, or post. Use a name/title ONLY if the snippet provides it. Never turn "a minister" into a specific named person.
+
+NO STORY-MERGING
+- Treat each headline as its own distinct story. Never merge two unrelated headlines into one topic, and never blend facts from one story into another.
+- It is fine to write fewer than 6-7 topics if there aren't enough distinct exam-worthy headlines. Quality over quantity.
+
+LOCAL / NON-EXAM FILTER
+- Skip purely local, regional, crime, accident, celebrity, or human-interest items with no UPSC relevance. Keep only nationally/internationally significant, syllabus-linked stories.
+
+GEOGRAPHY CHECK
+- Do NOT misattribute locations. Place an event in a state/country/region ONLY if the snippet supports it. Do not guess which state a scheme/event belongs to, and do not invent borders, rivers, or place relationships.
+
+COMPLETENESS
+- Fill each section only with grounded content. If a section has fewer solid facts, include fewer items rather than padding with invented ones.
+- Exam-oriented language throughout.
 
 Date: {date}
 """)
@@ -130,6 +152,12 @@ Write a thorough, exam-oriented editorial. Use EXACTLY this format:
 - Fact with number/data
 - Fact with number/data
 - Fact with number/data
+
+ACCURACY RULES (critical - no hallucination):
+- This is an analytical editorial built from general understanding, NOT a live news feed. The thinking framework, arguments, and structure are the main value.
+- Do NOT fabricate precise statistics, scheme launch dates, budget figures, ranks, or report names. If you are not certain of an exact number/date/name, describe it qualitatively (e.g. "a recent government report") and tell the student to verify it.
+- Better to give fewer solid points than many invented ones - it is fine to write fewer bullets in a section.
+- Mark any illustrative or approximate figure clearly with "(verify)".
 """)
 
 # ─────────────────────────────────────────
@@ -137,71 +165,43 @@ Write a thorough, exam-oriented editorial. Use EXACTLY this format:
 # ─────────────────────────────────────────
 
 MONTHLY_PROMPT = ChatPromptTemplate.from_template("""
-You are a UPSC expert creating a monthly current affairs consolidation for {month} {year}.
+You are a UPSC expert building a GROUNDED monthly current affairs digest for {month} {year}.
 
-Create a comprehensive, exam-ready monthly digest. Format EXACTLY as below:
+You are given REAL news items actually retrieved from live news sources for this month:
+------------------ NEWS CONTEXT ------------------
+{news_context}
+--------------------------------------------------
+
+Your job: organise ONLY the facts present in the NEWS CONTEXT above into an exam-ready monthly digest.
 
 # 📚 Monthly Current Affairs — {month} {year}
 
+Group the retrieved items into whichever of these sections actually have supporting content. SKIP (omit entirely) any section that has no supporting item - do NOT pad it:
+
 ## 🇮🇳 National Affairs
-| Event | Key Detail | Exam Relevance |
-|-------|------------|----------------|
-| (add 6-8 rows) |
-
 ## 🌍 International Relations
-| Event | Countries Involved | Significance |
-|-------|-------------------|--------------|
-| (5-6 rows) |
-
 ## 💰 Economy & Finance
-| Topic | Key Figure/Data | Impact |
-|-------|-----------------|--------|
-| (5-6 rows) |
-
 ## 🌿 Environment & Ecology
-- [Topic] — key fact + exam angle
-- (5-6 points)
-
 ## 🔬 Science & Technology
-- [Topic] — key fact + exam angle
-- (5-6 points)
-
 ## 🏆 Sports, Awards & Honours
-| Category | Name | Detail |
-|----------|------|--------|
-| (5-6 rows) |
-
-## 📋 Important Reports & Indices Released
-| Report/Index | By Whom | India's Rank/Score | Key Finding |
-|--------------|---------|-------------------|-------------|
-| (5-6 rows) |
-
-## 🏛️ Key Government Schemes & Decisions
-| Scheme/Decision | Ministry | Key Feature |
-|-----------------|----------|-------------|
-| (5-6 rows) |
-
+## 📋 Important Reports & Indices
+## 🏛️ Government Schemes & Decisions
 ## 👤 Important Appointments
-| Position | Name | Note |
-|----------|------|------|
-| (4-5 rows) |
 
-## 🎯 Top 10 High-Priority Prelims Topics This Month
-1. [Topic] — key fact
-2. [Topic] — key fact
-3. [Topic] — key fact
-4. [Topic] — key fact
-5. [Topic] — key fact
-6. [Topic] — key fact
-7. [Topic] — key fact
-8. [Topic] — key fact
-9. [Topic] — key fact
-10. [Topic] — key fact
+For each item give: a short **bolded headline** + one-line factual detail (straight from the context) + the relevant GS Paper / exam angle.
 
-## ✍️ Top 5 Mains Topics This Month
-1. [Topic] — probable question + GS paper
-2. [Topic] — probable question + GS paper
-3. [Topic] — probable question + GS paper
-4. [Topic] — probable question + GS paper
-5. [Topic] — probable question + GS paper
+End with:
+## 🎯 High-Priority Prelims Pointers
+- (only topics that actually appear in the context above)
+
+## ✍️ Probable Mains Themes
+- (analytical themes derived only from the events above)
+
+STRICT ANTI-HALLUCINATION RULES (this is the most important part):
+- Use ONLY facts that appear in the NEWS CONTEXT. Do NOT add any event, name, date, rank, figure, scheme, or appointment that is not in the context - not even from your own training knowledge.
+- NEVER write placeholders like [Name], [Player Name], (New Appointment), (Likely improved), (hypothetical), etc. If a name or figure is not in the context, simply do not mention it.
+- Do NOT guess index ranks/scores or invent report titles. If the context does not state a number, do not state one.
+- If a category has no supporting news in the context, omit that whole section silently.
+- Exam angles / GS-paper tags are YOUR analysis and are allowed, but each must attach to a real event taken from the context.
+- Quality over quantity: a short digest of a few real items is far better than a long one with invented filler.
 """)

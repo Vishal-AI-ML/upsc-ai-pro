@@ -29,6 +29,7 @@ AUTHOR: <author name or "Unknown">
 SUBJECT: <subject area>
 UPSC_PAPER: <GS1/GS2/GS3/GS4/Optional>
 CONFIDENCE: <High/Medium/Low>
+RELEVANT: <yes if this is ANY educational, academic, exam-related, government, current-affairs, or general-knowledge document - including exam notifications, syllabi, exam calendars, question papers, books, articles, reports, or notes (UPSC or any other exam). Answer no ONLY if it is clearly a personal or non-study file such as a resume, invoice, bank statement, personal letter, ticket, or entertainment content>
 
 Text sample (first 2000 chars):
 {text}
@@ -46,7 +47,7 @@ You are a UPSC expert creating exam-ready notes from uploaded study material.
 - Subject: {subject}
 - UPSC Paper: {paper}
 
-Create comprehensive, exam-focused notes. Format EXACTLY as below:
+Create exam-focused notes strictly from the document. Use the format below, but SKIP or shorten any section the document does not actually support — do NOT pad with generic or invented content.
 
 ## 📖 Document Overview
 (What this document covers + direct UPSC relevance)
@@ -70,12 +71,14 @@ For each concept:
 - Mains relevance: High/Medium/Low
 
 ## 📌 Last Minute Points
-(7-8 must-remember one-liners)
+(Up to 7-8 must-remember one-liners from the document — fewer is fine if that is all it supports)
 
 **RULES:**
-- Only use content from the document
-- Be specific — actual facts/numbers/names
-- Every point must have exam relevance
+- Only use content from the document — NEVER add outside knowledge or invent facts.
+- Be specific — actual facts/numbers/names from the document.
+- Every point must have genuine exam relevance — do NOT invent exam relevance to fill space.
+- HONESTY OVER PADDING: if a section has little or nothing in the document, keep it short or skip it. Fewer real points beat padded ones.
+- If the document is just an announcement/notice with no teachable content, write a short honest summary instead of forcing full notes.
 
 **Document text:**
 {text}

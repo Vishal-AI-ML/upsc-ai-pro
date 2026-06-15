@@ -115,12 +115,59 @@ Target: 290-310/500
     "Anthropology": {
         "context": "Anthropology — small syllabus, consistently high scoring.",
         "plan_instruction": """
-Paper 1: P. Nath — "Cultural Anthropology" (Part 1)
-         Ember & Ember — "Anthropology"
-Paper 2: P. Nath — "Cultural Anthropology" (Part 2)
+Paper 1 (Physical/Biological + Social-Cultural + Theories):
+- P. Nath — "Physical Anthropology" (human evolution, genetics, variations)
+- Ember & Ember — "Anthropology" (core concepts, Paper 1 & 2)
+- Makhan Jha — "An Introduction to Anthropological Thought" (theories/thinkers)
+Paper 2 (Indian Anthropology + Tribal issues):
+- Nadeem Hasnain — "Indian Anthropology" and "Tribal India"
+- IGNOU MA Anthropology notes for syllabus gaps
 Diagrams: Practice daily — they are mark multipliers.
 Timeline: Paper 1 — 2 months. Paper 2 — 1.5 months.
 Target: 300-330/500
+"""
+    },
+    "Political Science & International Relations": {
+        "context": "PSIR — very popular optional, strong GS2/IR overlap, abundant material.",
+        "plan_instruction": """
+Paper 1 (Political Theory + Indian Govt & Politics):
+- O.P. Gauba — "An Introduction to Political Theory"
+- Sushila Ramaswamy — "Political Theory: Ideas and Concepts"
+- M. Laxmikanth / D.D. Basu — Indian polity base
+Paper 2 (Comparative Politics + International Relations):
+- Andrew Heywood — "Global Politics"
+- Pavneet Singh — "International Relations"
+Thinkers: Plato to Gramsci — crisp notes with quotes.
+Timeline: Paper 1 — 2 months. Paper 2 — 2 months.
+Target: 280-300/500
+"""
+    },
+    "Philosophy": {
+        "context": "Philosophy — smallest syllabus, no current affairs, scoring if concepts are clear.",
+        "plan_instruction": """
+Paper 1 (Western + Indian Philosophy):
+- Frank Thilly — "A History of Philosophy" (Western)
+- C.D. Sharma — "A Critical Survey of Indian Philosophy"
+Paper 2 (Socio-Political + Philosophy of Religion):
+- O.P. Gauba — socio-political concepts
+- Standard class notes for structured answers
+Strength: tiny, fully static syllabus. Master concepts, write crisp.
+Timeline: Paper 1 — 1.5 months. Paper 2 — 1.5 months.
+Target: 270-300/500
+"""
+    },
+    "Economics": {
+        "context": "Economics — analytical optional, ideal for those with the background.",
+        "plan_instruction": """
+Paper 1 (Micro + Macro + Growth + International Econ):
+- H.L. Ahuja — "Advanced Economic Theory" (micro)
+- Dornbusch & Fischer — "Macroeconomics"
+Paper 2 (Indian Economy):
+- Uma Kapila — "Indian Economy: Performance and Policies"
+- Economic Survey + Union Budget (latest)
+Practice: diagrams, derivations, and data/graphs are mark boosters.
+Timeline: Paper 1 — 2.5 months. Paper 2 — 2 months.
+Target: 270-300/500
 """
     },
 }
@@ -141,6 +188,26 @@ WEAK_AREA_CONTEXTS = {
     "Current Affairs": "The Hindu — max 45 minutes. Vision IAS Monthly Magazine. Filter: Polity, Economy, IR, Environment, S&T. Skip everything else.",
     "Answer Writing (Mains)": "3 answers daily. Structure every time: Intro → Body (2-3 dimensions) → Conclusion. Time yourself strictly.",
     "Ethics & Integrity": "Lexicon for Ethics + GS4 by Subba Rao. Write two 150-word answers daily — no other shortcut.",
+    "Post-Independence India": "NCERT 'Politics in India Since Independence' (Class 12) + Bipan Chandra 'India Since Independence'. Focus: integration of states, wars, economic policy shifts, Emergency.",
+    "World History": "Norman Lowe 'Mastering Modern World History' (Mains GS1). Focus: Industrial Revolution, World Wars, decolonization, Cold War.",
+    "Indian Art & Culture": "Nitin Singhania 'Indian Art and Culture' — cover fully. High-yield for Prelims: architecture, dance, music, paintings, UNESCO sites.",
+    "Indian & World Geography (Physical)": "NCERT (Class 11) + G.C. Leong 'Certificate Physical and Human Geography'. Focus: geomorphology, climatology, oceanography. Practice maps daily.",
+    "Indian & World Geography (Human & Economic)": "NCERT (Class 12) + Majid Husain. Focus: resources, agriculture, industries, settlements, India's geography. Map practice non-negotiable.",
+    "Indian Society & Social Issues": "NCERT Sociology (Class 11-12) + current affairs linkage. Focus: population, urbanization, communalism, role of women, globalization.",
+    "Governance & Public Policy": "2nd ARC reports (summaries) + Laxmikanth 'Governance in India'. Focus: transparency, e-governance, citizen charters, RTI.",
+    "Social Justice": "Current affairs + scheme notes. Focus: vulnerable sections, government schemes, health, education, poverty, hunger.",
+    "International Relations": "Current affairs + Pavneet Singh 'International Relations'. Focus: India's bilateral/multilateral ties, groupings, global institutions.",
+    "Agriculture & Food Security": "NCERT + current affairs. Focus: cropping patterns, MSP, subsidies, food processing, PDS, irrigation, agri-reforms.",
+    "Disaster Management": "NDMA guidelines + Vision IAS notes. Focus: cyclones, floods, earthquakes, NDMA/SDMA framework, Sendai Framework.",
+    "Internal Security": "Ashok Kumar & Vipul Anekant 'Internal Security and Disaster Management'. Focus: terrorism, naxalism, cyber security, border management, money laundering.",
+    "Case Studies (Ethics Paper)": "Practice 4-5 case studies weekly. Structure: stakeholders -> ethical issues -> options -> best course with justification.",
+    "CSAT (Paper 2)": "QUALIFYING but it fails many — do not ignore. Daily comprehension + Mrunal / Tata McGraw-Hill aptitude. Comfortably target 60+/200.",
+    "Environment & Biodiversity (Prelims)": "Shankar IAS 'Environment'. Prelims-heavy: protected areas, species in news, conventions, climate reports.",
+    "Economy (Prelims MCQs)": "NCERT + Ramesh Singh + current affairs economy. Practice PYQ MCQs — Prelims economy is fact and concept heavy.",
+    "Essay Writing": "Write one full essay weekly. Focus: structure, multi-dimensional content, quotes, balanced view. Read toppers' essays.",
+    "Time Management in Exam": "Full-length timed mocks weekly. Prelims: 2 rounds + OMR practice. Mains: strict per-question time, never leave blanks.",
+    "Revision & Retention": "Active recall + spaced repetition. One-page summaries per topic. Revise 3+ times before Prelims. Flashcards help.",
+    "Optional Subject": "Select your optional in the form for specific guidance. Generally: 2 standard books per paper + PYQs + topper notes + answer writing.",
 }
 
 

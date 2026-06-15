@@ -13,6 +13,17 @@ from src.agents.evaluator.prompts import (
 logger = logging.getLogger(__name__)
 
 
+def _log_eval(kind, text):
+    """Parse 'Score: X/Y' and log eval accuracy (best-effort)."""
+    try:
+        from src.core import observability
+        m = re.search(r"Score:\s*(\d+)\s*/\s*(\d+)", text)
+        if m:
+            observability.log_eval_metrics(kind, int(m.group(1)), int(m.group(2)))
+    except Exception:
+        pass
+
+
 # ─────────────────────────────────────────
 # BASIC EVALUATION
 # ─────────────────────────────────────────
@@ -26,7 +37,7 @@ def evaluate_answer(question: str, answer: str):
         yield "⚠️ Please write an answer to evaluate."
         return
     if len(answer.split()) < 50:
-        yield f"⚠️ Answer too short ({len(answer.split())} words). Please write at least 100 words for a proper evaluation."
+        yield f"⚠️ Answer too short ({len(answer.split())} words). Please write at least 50 words for a proper evaluation."
         return
     if len(question.split()) < 5:
         yield "⚠️ Please provide a complete question (at least 5 words)."
@@ -34,13 +45,16 @@ def evaluate_answer(question: str, answer: str):
     
     try:
         chain = EVALUATOR_PROMPT | get_llm()
+        _buf = ""
         for chunk in chain.stream({
             "question": question.strip(),
             "answer": answer.strip(),
             "word_count": len(answer.split()),
         }):
             if hasattr(chunk, "content"):
+                _buf += chunk.content
                 yield chunk.content
+        _log_eval("answer", _buf)
     except Exception as e:
         logger.error(f"Evaluation failed: {e}")
         yield "⚠️ Evaluation failed. Please try again."
@@ -65,7 +79,7 @@ def evaluate_mains(
     answer_wc = len(re.findall(r'\b\w+\b', answer))
     
     if answer_wc < 30:
-        yield f"⚠️ Answer too short ({answer_wc} words). Write at least 80 words for a {marks}-mark question."
+        yield f"⚠️ Answer too short ({answer_wc} words). Write at least 30 words for a {marks}-mark question."
         return
     
     kw_list = keywords or []
@@ -94,6 +108,7 @@ def evaluate_mains(
     
     try:
         chain = MAINS_EVAL_PROMPT | get_llm()
+        _buf = ""
         for chunk in chain.stream({
             "question": question,
             "answer": answer.strip(),
@@ -108,7 +123,9 @@ def evaluate_mains(
             "keyword_analysis_instruction": keyword_analysis_instruction,
         }):
             if hasattr(chunk, "content"):
+                _buf += chunk.content
                 yield chunk.content
+        _log_eval("mains", _buf)
     except Exception as e:
         logger.error(f"Mains evaluation failed: {e}")
         yield "⚠️ Evaluation failed. Please try again."
@@ -127,6 +144,7 @@ def get_model_answer(
     """Generate model answer (streaming)."""
     kw_str = ", ".join(keywords) if keywords else "General UPSC terminology"
     
+    yield "> ⚠️ AI-generated model answer - verify facts and structure against standard sources or toppers copies." + chr(10) + chr(10)
     try:
         chain = MAINS_MODEL_PROMPT | get_llm()
         for chunk in chain.stream({

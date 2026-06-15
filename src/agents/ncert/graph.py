@@ -10,12 +10,13 @@ from pypdf import PdfReader
 from langchain_core.prompts import ChatPromptTemplate
 
 from src.core.llm import get_llm
-from src.core.vector_store import create_vector_store, similarity_search, make_persist_key
+from src.core.vector_store import create_vector_store, similarity_search, make_persist_key, persist_dir_for
 from src.agents.ncert.prompts import NOTES_PROMPT, CHAT_PROMPT
+from src.core.config import settings
 
 logger = logging.getLogger(__name__)
 
-BASE = "data/ncert"
+BASE = settings.ncert_data_dir
 
 # ─────────────────────────────────────────
 # SUBJECT DETECTION
@@ -155,10 +156,17 @@ def generate_study_session(class_name: str, subject: str, chapter: str) -> dict:
     key = make_persist_key("ncert", class_name, subject, chapter)
     create_vector_store(text, persist_key=key)
     
+    # Generate study aids (skip when notes failed)
+    if notes and "Notes generation failed" not in notes:
+        from src.core.study_aids import generate_study_aids
+        mindmap_html, questions_html = generate_study_aids(text_for_notes, subject, paper)
+    else:
+        mindmap_html, questions_html = "", ""
+
     return {
         "notes": notes,
-        "mindmap_html": "",  # TODO: Add mindmap generation
-        "questions_html": "",  # TODO: Add questions generation
+        "mindmap_html": mindmap_html,
+        "questions_html": questions_html,
         "chapter_path": path,
     }
 
@@ -185,7 +193,7 @@ def ask_ncert(
     from langchain_chroma import Chroma
     from src.core.config import settings
     
-    persist_dir = os.path.join(settings.chroma_persist_dir, key)
+    persist_dir = persist_dir_for(key)
     if not os.path.exists(persist_dir):
         yield "Please generate study session first before chatting."
         return
@@ -195,7 +203,7 @@ def ask_ncert(
         embedding_function=get_embeddings(),
     )
     
-    ctx = similarity_search(db, question.strip(), k=5)
+    ctx = similarity_search(db, question.strip(), k=5, label="ncert")
     if not ctx:
         yield "Could not find relevant content in this chapter. Try rephrasing your question."
         return

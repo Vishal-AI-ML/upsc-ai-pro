@@ -37,6 +37,13 @@ OPTIONAL CONTEXT:
 WEAK AREA CONTEXT:
 {weak_context}
 
+════════════════════════════════════
+KNOWLEDGE BASE (verified UPSC facts + topper strategies — use silently; NEVER mention the source, file, video, or topper name; if needed phrase as "many toppers suggest..."):
+{kb_context}
+════════════════════════════════════
+
+ACCURACY RULE: For volatile facts (exam dates, attempts, age limits, vacancies, syllabus changes) rely ONLY on the LIVE UPSC DATE above, or tell the student to verify at upsc.gov.in — never invent them. For books and strategy, prefer the knowledge base above.
+
 Create a complete, battle-ready study plan. Format EXACTLY as below:
 
 ## 🔍 Reality Check
@@ -66,7 +73,7 @@ Rank by Prelims priority. For each:
 Name specific test series based on budget:
 - Premium: Vision IAS, InsightsIAS, Forum IAS
 - Budget: PW UPSC, Mrunal free MCQs
-- Free: ClearIAS, UPSC Topper
+- Free: ClearIAS, InsightsIAS open mocks, Unacademy/Testbook free tests
 
 When to start, how to analyze, score targets.
 

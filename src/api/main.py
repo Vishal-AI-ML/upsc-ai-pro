@@ -1,49 +1,57 @@
-"""
-FastAPI Main Application
-"""
-
+"""FastAPI Main Application"""
 import logging
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+
+from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 
 from src.core.config import settings
-from src.api.routes import mentor, planner, ncert, lecture, current_affairs, upload, pyq, evaluator
-
-# ─────────────────────────────────────────
-# LOGGING
-# ─────────────────────────────────────────
-
-logging.basicConfig(
-    level=logging.DEBUG if settings.debug else logging.INFO,
-    format="%(asctime)s | %(levelname)-8s | %(name)s | %(message)s",
-    datefmt="%Y-%m-%d %H:%M:%S",
+from src.core.logging_config import setup_logging
+from src.core import observability
+from src.core.db import init_db
+from src.core.vector_store import ensure_vector_storage
+from src.core.email_utils import smtp_configured
+from src.api.deps import get_current_user
+from src.api.rate_limit import RateLimitMiddleware
+from src.api.upload_limit import MaxUploadSizeMiddleware
+from src.api.routes import (
+    mentor, planner, ncert, lecture, current_affairs,
+    upload, pyq, evaluator, auth, history, feedback,
 )
+
+# -------------------------------------------------------------------
+# LOGGING
+# -------------------------------------------------------------------
+setup_logging()
 logger = logging.getLogger(__name__)
 
 
-# ─────────────────────────────────────────
+# -------------------------------------------------------------------
 # LIFESPAN
-# ─────────────────────────────────────────
-
+# -------------------------------------------------------------------
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Startup and shutdown events."""
-    # Startup
     logger.info(f"🚀 Starting {settings.app_name} v{settings.app_version}")
     logger.info(f"📍 API Prefix: {settings.api_prefix}")
     logger.info(f"🔧 Debug Mode: {settings.debug}")
-    
+    logger.info(f"📊 Langfuse: {observability.langfuse_enabled()}")
+    init_db()
+    ensure_vector_storage()
+    if settings.require_email_verification and not smtp_configured():
+        logger.warning(
+            "REQUIRE_EMAIL_VERIFICATION is on but SMTP is not configured -> "
+            "email verification auto-disabled to avoid login lockout. "
+            "Configure SMTP_* or set REQUIRE_EMAIL_VERIFICATION=false."
+        )
     yield
-    
-    # Shutdown
     logger.info("👋 Shutting down...")
+    observability.flush()
 
 
-# ─────────────────────────────────────────
+# -------------------------------------------------------------------
 # APP
-# ─────────────────────────────────────────
-
+# -------------------------------------------------------------------
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
@@ -53,11 +61,9 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-
-# ─────────────────────────────────────────
+# -------------------------------------------------------------------
 # CORS
-# ─────────────────────────────────────────
-
+# -------------------------------------------------------------------
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
@@ -66,12 +72,20 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# -------------------------------------------------------------------
+# RATE LIMITING (per IP: rate_limit_requests / rate_limit_period)
+# -------------------------------------------------------------------
+app.add_middleware(RateLimitMiddleware)
 
-# ─────────────────────────────────────────
-# ROUTES
-# ─────────────────────────────────────────
+# -------------------------------------------------------------------
+# MAX UPLOAD SIZE (reject files larger than max_upload_mb)
+# -------------------------------------------------------------------
+app.add_middleware(MaxUploadSizeMiddleware)
 
-# Health check
+
+# -------------------------------------------------------------------
+# PUBLIC ROUTES (no auth)
+# -------------------------------------------------------------------
 @app.get("/health")
 async def health_check():
     """Health check endpoint."""
@@ -82,18 +96,6 @@ async def health_check():
     }
 
 
-# API Routes
-app.include_router(mentor.router, prefix=settings.api_prefix, tags=["Mentor"])
-app.include_router(planner.router, prefix=settings.api_prefix, tags=["Planner"])
-app.include_router(ncert.router, prefix=settings.api_prefix, tags=["NCERT"])
-app.include_router(lecture.router, prefix=settings.api_prefix, tags=["Lecture"])
-app.include_router(current_affairs.router, prefix=settings.api_prefix, tags=["Current Affairs"])
-app.include_router(upload.router, prefix=settings.api_prefix, tags=["Upload"])
-app.include_router(pyq.router, prefix=settings.api_prefix, tags=["PYQ"])
-app.include_router(evaluator.router, prefix=settings.api_prefix, tags=["Evaluator"])
-
-
-# Root
 @app.get("/")
 async def root():
     """Root endpoint."""
@@ -103,3 +105,23 @@ async def root():
         "docs": "/docs",
         "health": "/health",
     }
+
+
+# Auth router - OPEN (login yahin hota hai, protect nahi kar sakte)
+app.include_router(auth.router, prefix=settings.api_prefix)
+
+# -------------------------------------------------------------------
+# PROTECTED ROUTES (JWT required)
+# -------------------------------------------------------------------
+_protected_routers = [
+    mentor, planner, ncert, lecture,
+    current_affairs, upload, pyq, evaluator,
+    history, feedback,
+]
+
+for module in _protected_routers:
+    app.include_router(
+        module.router,
+        prefix=settings.api_prefix,
+        dependencies=[Depends(get_current_user)],
+    )

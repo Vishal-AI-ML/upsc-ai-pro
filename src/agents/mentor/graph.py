@@ -11,6 +11,7 @@ from src.core.llm import get_llm
 from src.agents.mentor.prompts import (
     CASUAL_PROMPT, VAGUE_PROMPT, EMOTIONAL_PROMPT, MENTOR_PROMPT
 )
+from src.core import mentor_kb
 
 logger = logging.getLogger(__name__)
 
@@ -20,16 +21,29 @@ logger = logging.getLogger(__name__)
 
 _search_tool = None
 
+# Official / trusted sources for live UPSC facts (dates, notifications, etc.)
+TRUSTED_DOMAINS = [
+    "upsc.gov.in", "pib.gov.in", "mygov.in",
+    "thehindu.com", "indianexpress.com", "drishtiias.com",
+]
+
+
 def _get_search_tool():
     global _search_tool
     if _search_tool is None:
         try:
             from langchain_tavily import TavilySearch
-            _search_tool = TavilySearch(max_results=3)
+            try:
+                _search_tool = TavilySearch(max_results=4, include_domains=TRUSTED_DOMAINS)
+            except Exception:
+                _search_tool = TavilySearch(max_results=4)
         except ImportError:
             try:
                 from langchain_community.tools.tavily_search import TavilySearchResults
-                _search_tool = TavilySearchResults(max_results=3)
+                try:
+                    _search_tool = TavilySearchResults(max_results=4, include_domains=TRUSTED_DOMAINS)
+                except Exception:
+                    _search_tool = TavilySearchResults(max_results=4)
             except Exception as e:
                 logger.warning(f"Tavily not available: {e}")
                 return None
@@ -51,11 +65,11 @@ def _fetch_latest_upsc_news() -> str:
     try:
         tool = _get_search_tool()
         if not tool:
-            return ""
+            return _duckduckgo_search("latest UPSC CSE notification schedule")
         results = tool.invoke("latest UPSC CSE 2026 notification schedule update")
         if not results:
             return ""
-        content = results[0].get("content", "")[:200]
+        content = results[0].get("content", "")[:600]
         _news_cache["content"] = content
         _news_cache["timestamp"] = _time.time()
         return content
@@ -127,14 +141,35 @@ def detect_intent(question: str) -> str:
 # SEARCH
 # ─────────────────────────────────────────
 
+def _duckduckgo_search(question: str) -> str:
+    # Free, keyless fallback when Tavily is unavailable or returns nothing.
+    try:
+        from duckduckgo_search import DDGS
+    except ImportError:
+        return ""
+    try:
+        lines = []
+        with DDGS() as ddgs:
+            for r in ddgs.text(question + " UPSC CSE official", max_results=4):
+                title = r.get("title", "")
+                body = (r.get("body", "") or "")[:300]
+                href = r.get("href", "")
+                lines.append(f"- {title}: {body} (Source: {href})")
+        return chr(10).join(lines)
+    except Exception as e:
+        logger.warning(f"DuckDuckGo search failed: {e}")
+        return ""
+
+
 def _fetch_search_context(question: str) -> str:
     try:
         tool = _get_search_tool()
         if not tool:
             return ""
-        results = tool.invoke(question + " UPSC CSE official 2026")
+        raw = tool.invoke(question + " UPSC CSE official 2026")
+        results = raw.get("results", []) if isinstance(raw, dict) else (raw or [])
         if not results:
-            return ""
+            return _duckduckgo_search(question)
         lines = []
         for r in results:
             title = r.get("title", "")
@@ -244,11 +279,23 @@ def mentor_reply(
         return
 
     # ── Full mentor mode ──
+    # Always consult the persistent background knowledge base (verified facts +
+    # topper strategies). It is invisible to the user; we only pull from it on
+    # demand when the question actually matches stored knowledge.
+    kb_context = "No matching background knowledge."
+    try:
+        kb = mentor_kb.search_kb(question, k=4)
+        if kb.get("context"):
+            kb_context = kb["context"]
+    except Exception as e:
+        logger.warning(f"Mentor KB lookup failed: {e}")
+
+    # Only hit the live web for volatile, current-year specifics.
     search_results = ""
     if _needs_search(question):
         search_results = _fetch_search_context(question)
         if search_results:
-            logger.info(f"Search injected for: {question[:60]}")
+            logger.info(f"Live search injected for: {question[:60]}")
 
     try:
         chain = MENTOR_PROMPT | llm
@@ -257,7 +304,8 @@ def mentor_reply(
             "current_date": current_date,
             "student_context": _build_student_context(student_context),
             "chat_history": _format_chat_history(chat_history),
-            "search_results": search_results or "No search data — verify specific dates at upsc.gov.in.",
+            "kb_context": kb_context,
+            "search_results": search_results or "No live search data — for exact dates/cut-offs/vacancies, verify at upsc.gov.in.",
         }):
             if hasattr(chunk, "content"):
                 yield chunk.content

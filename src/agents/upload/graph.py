@@ -10,7 +10,7 @@ from functools import lru_cache
 from pypdf import PdfReader
 
 from src.core.llm import get_llm
-from src.core.vector_store import create_vector_store, similarity_search, make_persist_key
+from src.core.vector_store import create_vector_store, similarity_search, make_persist_key, persist_dir_for
 from src.agents.upload.prompts import (
     BOOK_DETECTION_PROMPT, NOTES_PROMPT, CHAT_PROMPT
 )
@@ -53,16 +53,22 @@ def extract_pdf_text(file_content: bytes, filename: str) -> tuple[str, str]:
         
         if not text.strip():
             raise ValueError(
-                "Could not extract text from this PDF.\n"
-                "The file may be scanned/image-based. Only text-based PDFs are supported."
+                "📄 We couldn’t read any text from this PDF — it looks "
+                "like a scanned or image-based document. Please upload a "
+                "text-based PDF (one where you can select and copy the text)."
             )
         
         logger.info(f"PDF extracted: {filename} — {len(text)} chars")
         return text, pdf_hash
     
+    except ValueError:
+        raise
     except Exception as e:
         logger.error(f"PDF extraction failed: {e}")
-        raise ValueError(f"Failed to read PDF: {str(e)}")
+        raise ValueError(
+            "📄 We couldn’t open this PDF. The file may be corrupted "
+            "or password-protected. Please try a different file."
+        )
 
 
 # ─────────────────────────────────────────
@@ -81,9 +87,11 @@ def detect_book(text: str) -> dict:
             "subject": "General",
             "paper": "Check Syllabus",
             "confidence": "Low",
+            "relevant": True,
         }
         
         for line in res.strip().split("\n"):
+            line = line.lstrip("*-#> ").replace("**", "").strip()
             if line.startswith("BOOK:"):
                 result["book"] = line.replace("BOOK:", "").strip()
             elif line.startswith("AUTHOR:"):
@@ -94,6 +102,8 @@ def detect_book(text: str) -> dict:
                 result["paper"] = line.replace("UPSC_PAPER:", "").strip()
             elif line.startswith("CONFIDENCE:"):
                 result["confidence"] = line.replace("CONFIDENCE:", "").strip()
+            elif line.startswith("RELEVANT:"):
+                result["relevant"] = "no" not in line.replace("RELEVANT:", "").strip().lower()
         
         return result
     
@@ -105,6 +115,7 @@ def detect_book(text: str) -> dict:
             "subject": "General",
             "paper": "Check Syllabus",
             "confidence": "Low",
+            "relevant": True,
         }
 
 
@@ -126,6 +137,12 @@ def process_upload(file_content: bytes, filename: str) -> dict:
     # Detect book
     book_info = detect_book(text)
     logger.info(f"Book detected: {book_info['book']} ({book_info['confidence']})")
+
+    # Relevance gate - refuse non-UPSC documents (resume / invoice / novel / random files)
+    if not book_info.get("relevant", True):
+        raise ValueError(
+            "📄 This document doesn’t look like study material (it appears to be a personal or unrelated file). Please upload exam notes, books, notifications, or other study-related PDFs."
+        )
     
     # Smart truncation for notes
     max_chars = 14000
@@ -153,6 +170,9 @@ def process_upload(file_content: bytes, filename: str) -> dict:
     except Exception as e:
         logger.error(f"Notes generation failed: {e}")
         notes = "⚠️ Notes generation failed. Please retry."
+
+    if notes and not notes.startswith("⚠️"):
+        notes = "> ⚠️ AI-generated notes - cross-check key facts, dates, and names with a standard source." + chr(10) + chr(10) + notes
     
     # Create vector store for chat
     key = make_persist_key("upload", pdf_hash)
@@ -194,7 +214,7 @@ def ask_upload(
     from src.core.config import settings
     
     key = make_persist_key("upload", pdf_hash)
-    persist_dir = os.path.join(settings.chroma_persist_dir, key)
+    persist_dir = persist_dir_for(key)
     
     if not os.path.exists(persist_dir):
         yield "Please upload and process the PDF first."
@@ -205,7 +225,7 @@ def ask_upload(
         embedding_function=get_embeddings(),
     )
     
-    ctx = similarity_search(db, question.strip(), k=5)
+    ctx = similarity_search(db, question.strip(), k=5, label="upload")
     if not ctx:
         yield "Could not find relevant content. Try rephrasing your question."
         return

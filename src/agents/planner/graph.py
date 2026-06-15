@@ -13,6 +13,13 @@ from src.agents.planner.constants import (
     get_optional_context, get_weak_context,
     get_weak_plan_instruction, get_attempt_guidance,
 )
+from src.core import mentor_kb
+
+# Official / trusted domains for live UPSC date lookups
+TRUSTED_DOMAINS = [
+    "upsc.gov.in", "pib.gov.in", "mygov.in",
+    "thehindu.com", "indianexpress.com", "drishtiias.com",
+]
 
 logger = logging.getLogger(__name__)
 
@@ -29,11 +36,38 @@ def _get_search_tool():
     if _search_tool is None:
         try:
             from langchain_community.tools.tavily_search import TavilySearchResults
-            _search_tool = TavilySearchResults(max_results=3)
+            try:
+                _search_tool = TavilySearchResults(
+                    max_results=4, include_domains=TRUSTED_DOMAINS
+                )
+            except Exception:
+                _search_tool = TavilySearchResults(max_results=4)
         except Exception as e:
             logger.warning(f"Tavily init failed: {e}")
             return None
     return _search_tool
+
+
+def _duckduckgo_date_search(attempt_year: int) -> str:
+    """Fallback: search DuckDuckGo for the prelims date when Tavily is unavailable."""
+    try:
+        from duckduckgo_search import DDGS
+    except Exception:
+        return ""
+    try:
+        query = f"UPSC CSE Prelims {attempt_year} exam date official notification upsc.gov.in"
+        with DDGS() as ddgs:
+            for r in ddgs.text(query, max_results=5):
+                body = (r.get("body") or "") + " " + (r.get("title") or "")
+                match = re.search(
+                    r"(prelims|preliminary).*?(\d{1,2}\s+\w+\s+\d{4}|\w+\s+\d{1,2},?\s+\d{4})",
+                    body, re.IGNORECASE,
+                )
+                if match:
+                    return match.group(2)
+    except Exception as e:
+        logger.warning(f"DuckDuckGo date fetch failed: {e}")
+    return ""
 
 
 def _fetch_upsc_prelims_date(attempt_year: int) -> str:
@@ -42,29 +76,31 @@ def _fetch_upsc_prelims_date(attempt_year: int) -> str:
     if _upsc_date_cache["date"] and cache_age < 86400:
         return _upsc_date_cache["date"]
     
+    date_str = ""
     try:
         tool = _get_search_tool()
-        if not tool:
-            return ""
-        results = tool.invoke(f"UPSC CSE Prelims {attempt_year} exam date official notification")
-        if not results:
-            return ""
-        for r in results:
-            content = r.get("content", "")
-            match = re.search(
-                r"(prelims|preliminary).*?(\d{1,2}\s+\w+\s+\d{4}|\w+\s+\d{1,2},?\s+\d{4})",
-                content, re.IGNORECASE
-            )
-            if match:
-                date_str = match.group(2)
-                _upsc_date_cache["date"] = date_str
-                _upsc_date_cache["timestamp"] = _time.time()
-                logger.info(f"Live UPSC date fetched: {date_str}")
-                return date_str
-        return ""
+        if tool:
+            results = tool.invoke(f"UPSC CSE Prelims {attempt_year} exam date official notification")
+            for r in (results or []):
+                content = r.get("content", "") if isinstance(r, dict) else str(r)
+                match = re.search(
+                    r"(prelims|preliminary).*?(\d{1,2}\s+\w+\s+\d{4}|\w+\s+\d{1,2},?\s+\d{4})",
+                    content, re.IGNORECASE
+                )
+                if match:
+                    date_str = match.group(2)
+                    break
     except Exception as e:
         logger.warning(f"UPSC date fetch failed: {e}")
-        return ""
+
+    if not date_str:
+        date_str = _duckduckgo_date_search(attempt_year)
+
+    if date_str:
+        _upsc_date_cache["date"] = date_str
+        _upsc_date_cache["timestamp"] = _time.time()
+        logger.info(f"Live UPSC date fetched: {date_str}")
+    return date_str
 
 
 # ─────────────────────────────────────────
@@ -133,6 +169,18 @@ def generate_plan(
     optional_context, optional_plan_instruction = get_optional_context(optional_clean)
     weak_context = get_weak_context(weak_clean)
     weak_plan_instruction = get_weak_plan_instruction(weak_clean, months_left)
+
+    # Knowledge base grounding (verified facts + topper strategies)
+    try:
+        if mentor_kb.kb_exists():
+            kb_query = f"UPSC strategy {optional_clean} {weak_clean} prelims preparation"
+            kb_res = mentor_kb.search_kb(kb_query, k=4)
+            kb_context = kb_res.get("context") or "No extra knowledge-base context available."
+        else:
+            kb_context = "No extra knowledge-base context available."
+    except Exception as e:
+        logger.warning(f"Planner KB search failed: {e}")
+        kb_context = "No extra knowledge-base context available."
     
     try:
         chain = PLANNER_PROMPT | get_llm()
@@ -151,6 +199,7 @@ def generate_plan(
             "optional_plan_instruction": optional_plan_instruction,
             "weak_context": weak_context,
             "weak_plan_instruction": weak_plan_instruction,
+            "kb_context": kb_context,
         }):
             if hasattr(chunk, "content"):
                 yield chunk.content
